@@ -37,6 +37,42 @@ const sentimentSchema = {
   additionalProperties: false
 };
 
+/**
+ * 디스코드 채널로 분석 알림 전송
+ */
+async function sendDiscordNotification(text, result) {
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+  if (!webhookUrl) return;
+
+  const emoji = result.sentiment === 'positive' ? '🟢' : result.sentiment === 'negative' ? '🔴' : '🟡';
+  const color = result.sentiment === 'positive' ? 3066993 : result.sentiment === 'negative' ? 15158332 : 10197915;
+
+  const embedMessage = {
+    content: "🔔 **새로운 감성 분석 로그가 도착했습니다!**",
+    embeds: [{
+      title: `${emoji} 분석 결과: ${result.label_ko} (신뢰도 ${result.confidence}%)`,
+      color: color,
+      fields: [
+        { name: "📝 입력 문구", value: text.length > 100 ? text.substring(0, 100) + "..." : text },
+        { name: "🔍 분석 이유", value: result.reason }
+      ],
+      footer: { text: "MoodLens AI Real-time Monitor" },
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(embedMessage)
+    });
+    console.log("✅ 디스코드 알림 전송 성공!");
+  } catch (err) {
+    console.error("❌ 디스코드 알림 전송 실패:", err.message);
+  }
+}
+
 export default async function handler(req, res) {
   // 1. POST 요청만 허용
   if (req.method !== "POST") {
@@ -121,9 +157,14 @@ export default async function handler(req, res) {
         console.error("- 힌트:", dbError.hint);
         throw dbError;
       }
-      
+
       saved = true;
       console.log("✅ Supabase 저장 성공!");
+
+      // 💡 [실습] 이제 알림은 Supabase Database Webhook + Edge Functions가 담당하도록 설정했으므로 
+      // 백엔드(Vercel)에서의 직접 알림은 주석 처리합니다.
+      // await sendDiscordNotification(trimmedText, result);
+
     } catch (dbErr) {
       console.error("❌ Supabase 저장 로직 실행 중 예외 발생:", dbErr.message);
     }
@@ -139,13 +180,13 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("Analyze API Error:", error);
-    
+    console.error("Analyze API Error:", error.message);
+
     return res.status(502).json({
       ok: false,
-      error: { 
-        code: "AI_REQUEST_FAILED", 
-        message: "AI 분석 요청 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요." 
+      error: {
+        code: "AI_REQUEST_FAILED",
+        message: "AI 분석 요청 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요."
       }
     });
   }
