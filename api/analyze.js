@@ -109,15 +109,23 @@ export default async function handler(req, res) {
           label_ko: result.label_ko,
           confidence: result.confidence,
           reason: result.reason,
-          model_name: response.model,
+          model_name: response.model || "gpt-4o-mini",
           request_status: "success"
         }]);
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error("❌ Supabase DB 에러 발생:");
+        console.error("- 메시지:", dbError.message);
+        console.error("- 코드:", dbError.code);
+        console.error("- 상세:", dbError.details);
+        console.error("- 힌트:", dbError.hint);
+        throw dbError;
+      }
+      
       saved = true;
+      console.log("✅ Supabase 저장 성공!");
     } catch (dbErr) {
-      console.error("Supabase Save Error:", dbErr);
-      // DB 저장 실패가 전체 분석 실패를 의미하지는 않으므로 로깅만 하고 진행
+      console.error("❌ Supabase 저장 로직 실행 중 예외 발생:", dbErr.message);
     }
 
     // 6. 응답 반환

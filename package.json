@@ -4,7 +4,6 @@
   "description": "AI sentiment analysis web service using HTML, CSS, JavaScript, Node.js, OpenAI API, Supabase, and Vercel.",
   "type": "module",
   "scripts": {
-    "dev": "vercel dev",
     "start": "vercel dev"
   },
   "dependencies": {
@@ -12,6 +11,6 @@
     "openai": "^4.47.1"
   },
   "devDependencies": {
-    "vercel": "^34.2.0"
+    "vercel": "^54.0.0"
   }
 }
